@@ -1,4 +1,4 @@
-const CACHE = 'habita-py-v6';
+const CACHE = 'habita-py-v7';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -24,29 +24,14 @@ self.addEventListener('fetch', (event) => {
   // Never cache admin panel
   if (url.pathname.startsWith('/admin')) return;
 
-  // Network-first for catalog JSON so updates appear immediately
-  if (url.pathname.endsWith('/data/casas.json')) {
-    event.respondWith(
-      fetch(event.request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(event.request, copy));
-          return res;
-        })
-        .catch(() => caches.match(event.request))
-    );
-    return;
-  }
-
+  // Network-first for app shell & data so updates appear immediately
   event.respondWith(
-    caches.match(event.request).then(
-      (cached) =>
-        cached ||
-        fetch(event.request).then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(event.request, copy));
-          return res;
-        })
-    )
+    fetch(event.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(event.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

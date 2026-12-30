@@ -20,6 +20,7 @@
   // User location state
   let userCoords = null;
   let userMarker = null;
+  let userHalo = null;
   let userAccuracyCircle = null;
 
   // Gallery / Lightbox state
@@ -344,6 +345,7 @@
   function drawUserLocation(lat, lng, accuracy) {
     if (!map) return;
     if (userMarker) map.removeLayer(userMarker);
+    if (userHalo) map.removeLayer(userHalo);
     if (userAccuracyCircle) map.removeLayer(userAccuracyCircle);
 
     if (Number.isFinite(accuracy) && accuracy > 0) {
@@ -351,21 +353,30 @@
         radius: Math.min(accuracy, 400),
         color: '#1a73e8',
         fillColor: '#1a73e8',
-        fillOpacity: 0.12,
+        fillOpacity: 0.1,
         weight: 1,
         interactive: false,
       }).addTo(map);
     }
 
-    const icon = L.divIcon({
-      className: 'user-loc-wrapper',
-      html: '<div class="user-loc-dot"></div>',
-      iconSize: [16, 16],
-      iconAnchor: [8, 8],
-    });
-    userMarker = L.marker([lat, lng], { icon, zIndexOffset: 800 })
+    userHalo = L.circleMarker([lat, lng], {
+      radius: 18,
+      color: '#1a73e8',
+      fillColor: '#1a73e8',
+      fillOpacity: 0.22,
+      weight: 0,
+      interactive: false,
+    }).addTo(map);
+
+    userMarker = L.circleMarker([lat, lng], {
+      radius: 9,
+      color: '#ffffff',
+      fillColor: '#1a73e8',
+      fillOpacity: 1,
+      weight: 3,
+    })
       .addTo(map)
-      .bindTooltip('Tu ubicación actual');
+      .bindTooltip('Estás acá', { permanent: true, direction: 'top', offset: [0, -10] });
   }
 
   function buildPropertyCard(p) {
