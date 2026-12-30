@@ -325,6 +325,26 @@ a:focus-visible {
   border-top-color: #6c757d;
 }
 
+/* User live location dot on map */
+.user-loc-wrapper {
+  background: transparent;
+  border: 0;
+}
+
+.user-loc-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #1a73e8;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 6px rgba(26, 115, 232, 0.28), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.distance-badge {
+  color: #1a73e8;
+  font-weight: 700;
+}
+
 /* Property List & Cards */
 .topline {
   display: flex;

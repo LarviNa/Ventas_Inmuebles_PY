@@ -17,6 +17,11 @@
   let areaPolygon = null;
   let areaFilter = null;
 
+  // User location state
+  let userCoords = null;
+  let userMarker = null;
+  let userAccuracyCircle = null;
+
   // Gallery / Lightbox state
   let currentPhotos = [];
   let currentPhotoIndex = 0;
@@ -318,6 +323,51 @@
     if (p.brandNew) container.appendChild(el('span', 'tag', 'A estrenar'));
   }
 
+  function haversineKm(lat1, lng1, lat2, lng2) {
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const R = 6371;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function formatDistanceFromUser(p) {
+    if (!userCoords) return '';
+    const km = haversineKm(userCoords.lat, userCoords.lng, p.lat, p.lng);
+    if (km < 1) return `a ${Math.round(km * 1000)} m de vos`;
+    return `a ${km.toFixed(1).replace('.', ',')} km de vos`;
+  }
+
+  function drawUserLocation(lat, lng, accuracy) {
+    if (!map) return;
+    if (userMarker) map.removeLayer(userMarker);
+    if (userAccuracyCircle) map.removeLayer(userAccuracyCircle);
+
+    if (Number.isFinite(accuracy) && accuracy > 0) {
+      userAccuracyCircle = L.circle([lat, lng], {
+        radius: Math.min(accuracy, 400),
+        color: '#1a73e8',
+        fillColor: '#1a73e8',
+        fillOpacity: 0.12,
+        weight: 1,
+        interactive: false,
+      }).addTo(map);
+    }
+
+    const icon = L.divIcon({
+      className: 'user-loc-wrapper',
+      html: '<div class="user-loc-dot"></div>',
+      iconSize: [16, 16],
+      iconAnchor: [8, 8],
+    });
+    userMarker = L.marker([lat, lng], { icon, zIndexOffset: 800 })
+      .addTo(map)
+      .bindTooltip('Tu ubicación actual');
+  }
+
   function buildPropertyCard(p) {
     const card = el('article', 'property-card');
     card.tabIndex = 0;
@@ -346,7 +396,13 @@
     top.appendChild(tags);
 
     top.appendChild(el('h3', 'card-title', p.title));
-    top.appendChild(el('div', 'muted', p.zone));
+    const zoneLine = el('div', 'muted', p.zone);
+    const dist = formatDistanceFromUser(p);
+    if (dist) {
+      zoneLine.appendChild(document.createTextNode(' · '));
+      zoneLine.appendChild(el('span', 'distance-badge', dist));
+    }
+    top.appendChild(zoneLine);
     top.appendChild(el('div', 'muted', formatSummarySpecs(p)));
 
     const price = el('div', 'price', p.price);
@@ -628,7 +684,13 @@
     // Main info
     wrap.appendChild(el('h2', 'detail-title', p.title));
     wrap.appendChild(el('div', 'detail-price', p.price));
-    wrap.appendChild(el('div', 'muted', `⌖ ${p.zone}`));
+    const detailZone = el('div', 'muted', `⌖ ${p.zone}`);
+    const detailDist = formatDistanceFromUser(p);
+    if (detailDist) {
+      detailZone.appendChild(document.createTextNode(' · '));
+      detailZone.appendChild(el('span', 'distance-badge', detailDist));
+    }
+    wrap.appendChild(detailZone);
     if (p.desc) {
       wrap.appendChild(el('p', '', p.desc));
     }
@@ -819,21 +881,31 @@
     render();
   }
 
-  function locateUser() {
+  function locateUser({ centerMap = true, silent = false } = {}) {
     if (!navigator.geolocation) {
-      mapHint.textContent = 'Tu navegador no permite geolocalización.';
+      if (!silent) mapHint.textContent = 'Tu navegador no permite geolocalización.';
       return;
     }
-    mapHint.textContent = 'Obteniendo tu ubicación…';
+    if (!silent) mapHint.textContent = 'Obteniendo tu ubicación…';
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        if (map) map.setView([pos.coords.latitude, pos.coords.longitude], 14, { animate: true });
-        mapHint.textContent = 'Mapa centrado cerca de tu ubicación actual.';
+        const { latitude, longitude, accuracy } = pos.coords;
+        userCoords = { lat: latitude, lng: longitude };
+        drawUserLocation(latitude, longitude, accuracy);
+        render();
+        if (centerMap && map) {
+          map.setView([latitude, longitude], 14, { animate: true });
+          mapHint.textContent = 'Punto azul: tu ubicación actual. Tocá cualquier precio para ver la casa.';
+        } else {
+          mapHint.textContent = 'Mostrando tu ubicación (punto azul) junto a las casas disponibles.';
+        }
       },
       () => {
-        mapHint.textContent = 'No pudimos obtener tu ubicación. Revisá los permisos del navegador.';
+        if (!silent) {
+          mapHint.textContent = 'No pudimos obtener tu ubicación. Revisá los permisos del navegador.';
+        }
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     );
   }
 
@@ -865,7 +937,7 @@
     clearAreaDrawing();
     fitMapToFiltered(true);
   });
-  locateBtn.addEventListener('click', locateUser);
+  locateBtn.addEventListener('click', () => locateUser({ centerMap: true, silent: false }));
 
   savedTopBtn.addEventListener('click', openSavedModal);
   navSavedBtn.addEventListener('click', openSavedModal);
@@ -918,4 +990,5 @@
   updateSavedBadge();
   initMap();
   loadCatalog();
+  locateUser({ centerMap: false, silent: true });
 })();
