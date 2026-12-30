@@ -291,13 +291,6 @@ a:focus-visible {
   border-top-color: #1d5b79;
 }
 
-.price-pin--temporal {
-  background: #9a5b13;
-}
-.price-pin--temporal::after {
-  border-top-color: #9a5b13;
-}
-
 /* Property List & Cards */
 .topline {
   display: flex;

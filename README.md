@@ -17,12 +17,11 @@ Aplicación web estática (PWA) desplegable gratis en **Cloudflare Pages** o **G
 - **Protección contra XSS:** renderizado seguro del DOM (sin `innerHTML` con datos dinámicos ni `onclick` en línea), validación de coordenadas, sanitización de teléfonos y validación de rutas de imágenes.
 - **Sin panel público destructivo:** esta demo no expone botones de edición/eliminación a visitantes anónimos.
 
-## Cómo agregar o editar propiedades (con el cargador local)
-1. En esta carpeta, ejecutá `python -m http.server 8000`.
-2. Abrí `http://localhost:8000/tools/cargador.html` en tu navegador *(esta carpeta `tools/` está excluida de Cloudflare en `.assetsignore`, así que el público nunca la ve)*.
-3. Tocá el punto en el mapa de Lambaré, cargá los datos y tu WhatsApp (podés usar **Aplicar mi WhatsApp a todas**).
-4. Tocá **Descargar casas.json**, reemplazá `data/casas.json` (y copiá las fotos reales en `assets/photos/`).
-5. Hacé `git add .`, `git commit -m "actualiza casas"` y `git push` a `main`: Cloudflare actualiza el sitio automáticamente.
+## Cómo administrar casas (Panel Administrador web)
+1. Entrá a `/admin.html` en tu sitio publicado (ej. `https://ventas-inmuebles-py.twitchlarvi.workers.dev/admin.html`).
+2. Creá un **Fine-grained Personal Access Token** en GitHub con permiso `Contents: Read and write` **solo** sobre este repositorio (`LarviNa/Ventas_Inmuebles_PY`).
+3. Pegá el token en el panel para conectar (el token nunca se guarda en el código del sitio).
+4. Desde el panel podés marcar la ubicación exacta en Lambaré, cargar/editar/borrar casas, subir fotos reales (se comprimen automáticamente) y tocar **Publicar en la web**: GitHub guarda los cambios y Cloudflare actualiza tu sitio en ~30 segundos.
 
 ## Prueba local
 ```bash

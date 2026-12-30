@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Panel Administrador · HABITA Lambaré</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  >
+  <link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Panel Administrador · HABITA</h1>
+      <small>LAMBARÉ, PARAGUAY · GESTIÓN DE PROPIEDADES</small>
+    </div>
+    <div class="row">
+      <a class="btn btn-soft" href="./index.html">← Ver sitio público</a>
+      <button type="button" class="btn btn-publish" id="publishBtn" disabled>Publicar en la web</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Auth / GitHub Connection Card -->
+    <section class="card auth-card" aria-label="Autenticación de administrador">
+      <div class="auth-top">
+        <div>
+          <strong>Conexión para publicar cambios</strong>
+          <div class="muted" id="authStatus">Sin conectar — podés editar y descargar JSON, o conectar tu token de GitHub para publicar directo en la web.</div>
+        </div>
+        <span class="pill pill-off" id="authPill">Solo lectura</span>
+      </div>
+
+      <form id="authForm" class="auth-form">
+        <input
+          type="password"
+          id="tokenInput"
+          placeholder="Pegá tu GitHub Fine-Grained Token (github_pat_…)"
+          autocomplete="off"
+          required
+        >
+        <label class="check-inline">
+          <input type="checkbox" id="rememberToken">
+          Recordar en este dispositivo
+        </label>
+        <button type="submit" class="btn" id="connectBtn">Conectar</button>
+        <button type="button" class="btn btn-danger" id="disconnectBtn" hidden>Cerrar sesión</button>
+      </form>
+
+      <details class="help-box">
+        <summary>¿Cómo obtener tu token seguro de GitHub en 1 minuto?</summary>
+        <ol>
+          <li>Entrá en GitHub a <strong>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</strong>.</li>
+          <li>En <strong>Repository access</strong> elegí <em>Only select repositories</em> → <code>LarviNa/Ventas_Inmuebles_PY</code>.</li>
+          <li>En <strong>Permissions → Repository permissions → Contents</strong> elegí <strong>Read and write</strong>.</li>
+          <li>Copiá el token y pegalo arriba. El token nunca se guarda en el código: solo vive en tu navegador.</li>
+        </ol>
+      </details>
+    </section>
+
+    <div class="banner" id="banner" role="status" hidden></div>
+
+    <div class="layout">
+      <!-- Editor & Map -->
+      <section class="card" aria-label="Formulario de propiedad">
+        <div class="section-head">
+          <h2 id="formHeading">Nueva propiedad en Lambaré</h2>
+          <button type="button" class="btn btn-soft btn-sm" id="newPropBtn">＋ Limpiar formulario</button>
+        </div>
+
+        <div id="map" role="region" aria-label="Selector de ubicación en Lambaré"></div>
+        <p class="muted map-note" id="mapNote">Tocá cualquier punto en el mapa de Lambaré para fijar la ubicación exacta de la casa.</p>
+
+        <form id="propForm" class="grid">
+          <div class="full">
+            <label for="fTitle">Título *</label>
+            <input id="fTitle" name="title" required maxlength="140" placeholder="Ej. Casa moderna con quincho en San Isidro">
+          </div>
+
+          <div>
+            <label for="fKind">Operación *</label>
+            <select id="fKind" name="kind">
+              <option value="Venta">Venta</option>
+              <option value="Alquiler">Alquiler</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="fType">Tipo *</label>
+            <select id="fType" name="type">
+              <option value="Casa">Casa</option>
+              <option value="Departamento">Departamento</option>
+              <option value="Terreno">Terreno</option>
+              <option value="Quinta">Quinta</option>
+              <option value="Local comercial">Local comercial</option>
+              <option value="Oficina">Oficina</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="fPrice">Precio completo *</label>
+            <input id="fPrice" name="price" required maxlength="60" placeholder="Ej. Gs. 850.000.000 o USD 120.000">
+          </div>
+
+          <div>
+            <label for="fShortPrice">Precio corto (en el mapa) *</label>
+            <input id="fShortPrice" name="shortPrice" required maxlength="24" placeholder="Ej. Gs. 850M o USD 120k">
+          </div>
+
+          <div class="full">
+            <label for="fZone">Barrio / Zona *</label>
+            <input id="fZone" name="zone" required maxlength="100" value="Lambaré" placeholder="Ej. Barrio Santo Domingo, Lambaré">
+          </div>
+
+          <div>
+            <label for="fBeds">Dormitorios</label>
+            <input id="fBeds" name="beds" type="number" min="0" max="30" value="3">
+          </div>
+
+          <div>
+            <label for="fBaths">Baños</label>
+            <input id="fBaths" name="baths" type="number" min="0" max="30" value="2">
+          </div>
+
+          <div>
+            <label for="fArea">Sup. construida (m²)</label>
+            <input id="fArea" name="area" type="number" min="0" value="0">
+          </div>
+
+          <div>
+            <label for="fLand">Sup. terreno (m²)</label>
+            <input id="fLand" name="land" type="number" min="0" value="360">
+          </div>
+
+          <div>
+            <label for="fLat">Latitud *</label>
+            <input id="fLat" name="lat" type="number" step="any" required value="-25.3455">
+          </div>
+
+          <div>
+            <label for="fLng">Longitud *</label>
+            <input id="fLng" name="lng" type="number" step="any" required value="-57.6120">
+          </div>
+
+          <div>
+            <label for="fAgent">Nombre de contacto *</label>
+            <input id="fAgent" name="agent" required maxlength="80" placeholder="Tu nombre o inmobiliaria">
+          </div>
+
+          <div>
+            <label for="fPhone">WhatsApp (solo números, ej. 595981…) *</label>
+            <input id="fPhone" name="phone" required maxlength="20" placeholder="595981123456">
+          </div>
+
+          <div class="full">
+            <label for="fDesc">Descripción</label>
+            <textarea id="fDesc" name="desc" maxlength="800" placeholder="Detalles de la casa: patio, quincho, piscina, cochera, apta crédito…"></textarea>
+          </div>
+
+          <div class="full photo-upload-box">
+            <label for="photoInput">Fotografías de la propiedad (se comprimen automáticamente)</label>
+            <input id="photoInput" type="file" accept="image/*" multiple>
+            <div class="photo-grid" id="photoPreviewGrid"></div>
+          </div>
+
+          <div class="full row">
+            <button type="submit" class="btn" id="savePropBtn">Guardar en borrador</button>
+            <button type="button" class="btn btn-soft" id="cancelEditBtn" hidden>Cancelar</button>
+            <button type="button" class="btn btn-soft" id="applyContactAllBtn">Aplicar mi WhatsApp a todas</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Catalog list -->
+      <section class="card" aria-label="Lista de propiedades cargadas">
+        <div class="section-head">
+          <h2>Propiedades (<span id="listCount">0</span>)</h2>
+          <div class="row">
+            <button type="button" class="btn btn-soft btn-sm" id="downloadJsonBtn">Descargar JSON</button>
+          </div>
+        </div>
+        <p class="muted" id="dirtyHint">Sin cambios pendientes.</p>
+        <div class="prop-list" id="propList"></div>
+      </section>
+    </div>
+  </main>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+    defer
+  ></script>
+  <script src="./admin.js" defer></script>
+</body>
+</html>

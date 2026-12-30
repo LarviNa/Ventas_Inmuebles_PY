@@ -1,4 +1,4 @@
-const CACHE = 'habita-py-v3';
+const CACHE = 'habita-py-v4';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -20,6 +20,9 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== location.origin) return;
+
+  // Never cache admin panel
+  if (url.pathname.startsWith('/admin')) return;
 
   // Network-first for catalog JSON so updates appear immediately
   if (url.pathname.endsWith('/data/casas.json')) {

@@ -94,7 +94,7 @@
     return {
       id: String(item.id ?? ''),
       title: String(item.title || 'Propiedad sin título').slice(0, 140),
-      kind: ['Venta', 'Alquiler', 'Temporal'].includes(item.kind) ? item.kind : 'Venta',
+      kind: ['Venta', 'Alquiler'].includes(item.kind) ? item.kind : 'Venta',
       type: String(item.type || 'Casa').slice(0, 60),
       price: String(item.price || 'Consultar').slice(0, 60),
       shortPrice: String(item.shortPrice || item.price || 'Consultar').slice(0, 24),
@@ -262,12 +262,7 @@
   }
 
   function createPricePinIcon(p, isActive) {
-    const kindClass =
-      p.kind === 'Alquiler'
-        ? ' price-pin--alquiler'
-        : p.kind === 'Temporal'
-          ? ' price-pin--temporal'
-          : '';
+    const kindClass = p.kind === 'Alquiler' ? ' price-pin--alquiler' : '';
     const activeClass = isActive ? ' price-pin--active' : '';
 
     const wrapper = document.createElement('div');
