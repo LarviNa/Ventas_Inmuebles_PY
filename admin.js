@@ -28,13 +28,14 @@
   let existingLayer = null;
 
   // DOM refs
+  const lockScreen = document.getElementById('lockScreen');
+  const lockError = document.getElementById('lockError');
+  const adminWorkspace = document.getElementById('adminWorkspace');
   const authForm = document.getElementById('authForm');
   const tokenInput = document.getElementById('tokenInput');
   const rememberToken = document.getElementById('rememberToken');
   const connectBtn = document.getElementById('connectBtn');
   const disconnectBtn = document.getElementById('disconnectBtn');
-  const authStatus = document.getElementById('authStatus');
-  const authPill = document.getElementById('authPill');
   const publishBtn = document.getElementById('publishBtn');
   const banner = document.getElementById('banner');
   const formHeading = document.getElementById('formHeading');
@@ -109,6 +110,7 @@
   async function connectWithToken(candidate, persistLocal) {
     connectBtn.disabled = true;
     connectBtn.textContent = 'Verificando…';
+    lockError.hidden = true;
     hideBanner();
     try {
       await verifyGitHubToken(candidate);
@@ -121,36 +123,42 @@
         localStorage.removeItem(TOKEN_LOCAL_KEY);
       }
       tokenInput.value = '';
-      tokenInput.hidden = true;
-      rememberToken.parentElement.hidden = true;
-      connectBtn.hidden = true;
-      disconnectBtn.hidden = false;
-      authPill.textContent = 'Conectado';
-      authPill.className = 'pill pill-on';
-      authStatus.textContent = `Conectado a ${REPO_OWNER}/${REPO_NAME} (rama ${BRANCH}). Al publicar, Cloudflare actualiza el sitio automáticamente.`;
+      lockScreen.hidden = true;
+      adminWorkspace.hidden = false;
+      if (!map) {
+        initMap();
+      } else {
+        map.invalidateSize();
+      }
+      resetForm();
+      await loadInitialCatalog();
       updatePublishButton();
     } catch (err) {
       isConnected = false;
-      showBanner(err.message || 'No se pudo verificar el token.', true);
+      sessionStorage.removeItem(TOKEN_SESSION_KEY);
+      localStorage.removeItem(TOKEN_LOCAL_KEY);
+      lockError.textContent = err.message || 'Token inválido. Verificá los permisos e intentá de nuevo.';
+      lockError.hidden = false;
+      lockScreen.hidden = false;
+      adminWorkspace.hidden = true;
     } finally {
       connectBtn.disabled = false;
-      connectBtn.textContent = 'Conectar';
+      connectBtn.textContent = 'Desbloquear panel';
     }
   }
 
   function disconnect() {
     token = '';
     isConnected = false;
+    hasUnsavedChanges = false;
+    properties = [];
+    pendingUploadsByProp.clear();
     sessionStorage.removeItem(TOKEN_SESSION_KEY);
     localStorage.removeItem(TOKEN_LOCAL_KEY);
-    tokenInput.hidden = false;
-    rememberToken.parentElement.hidden = false;
-    connectBtn.hidden = false;
-    disconnectBtn.hidden = true;
-    authPill.textContent = 'Solo lectura';
-    authPill.className = 'pill pill-off';
-    authStatus.textContent = 'Sesión cerrada. Conectá tu token de GitHub para publicar cambios en la web.';
-    updatePublishButton();
+    adminWorkspace.hidden = true;
+    lockScreen.hidden = false;
+    lockError.hidden = true;
+    tokenInput.focus();
   }
 
   function initMap() {
@@ -572,11 +580,10 @@
     URL.revokeObjectURL(a.href);
   });
 
-  // Boot
-  initMap();
-  resetForm();
-  loadInitialCatalog();
+  // Boot: stay locked until token is verified
   if (token) {
     connectWithToken(token, Boolean(localStorage.getItem(TOKEN_LOCAL_KEY)));
+  } else {
+    tokenInput.focus();
   }
 })();
