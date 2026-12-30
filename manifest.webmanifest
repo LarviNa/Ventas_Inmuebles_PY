@@ -1,0 +1,9 @@
+{
+  "name": "HABITA Paraguay",
+  "short_name": "HABITA",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7f4",
+  "theme_color": "#173f35",
+  "lang": "es"
+}

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Quinta en San Bernardino">
+  <defs>
+    <linearGradient id="sky3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#69b3e7"/><stop offset="100%" stop-color="#d5eefc"/></linearGradient>
+  </defs>
+  <rect width="800" height="270" fill="url(#sky3)"/>
+  <!-- Distant hill (Ypacaraí vibe) -->
+  <path d="M0 270 Q180 205 390 250 T800 245 L800 290 L0 290 Z" fill="#6d9c76"/>
+  <rect y="270" width="800" height="180" fill="#5aa154"/>
+  <!-- Quinta roof -->
+  <polygon points="150,210 400,115 650,210" fill="#b55239"/>
+  <!-- Quinta walls & gallery -->
+  <rect x="190" y="210" width="420" height="115" fill="#fbf7ee"/>
+  <rect x="215" y="210" width="12" height="115" fill="#7d502e"/>
+  <rect x="335" y="210" width="12" height="115" fill="#7d502e"/>
+  <rect x="455" y="210" width="12" height="115" fill="#7d502e"/>
+  <rect x="575" y="210" width="12" height="115" fill="#7d502e"/>
+  <!-- Windows & door -->
+  <rect x="255" y="242" width="55" height="50" fill="#3b6273" stroke="#7d502e" stroke-width="4"/>
+  <rect x="372" y="236" width="58" height="89" fill="#8b5a34"/>
+  <rect x="492" y="242" width="55" height="50" fill="#3b6273" stroke="#7d502e" stroke-width="4"/>
+  <!-- Pool foreground -->
+  <ellipse cx="560" cy="382" rx="145" ry="38" fill="#eceae4"/>
+  <ellipse cx="560" cy="382" rx="130" ry="30" fill="#23a3cc"/>
+  <!-- Label -->
+  <rect x="20" y="395" width="295" height="34" rx="17" fill="#9a5b13" opacity="0.92"/>
+  <text x="40" y="417" fill="#ffffff" font-family="system-ui,sans-serif" font-size="14" font-weight="700">Quinta San Ber · Foto ilustrativa</text>
+</svg>

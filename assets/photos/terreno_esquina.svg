@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Terreno en esquina">
+  <defs>
+    <linearGradient id="sky4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7ec1eb"/><stop offset="100%" stop-color="#e1f4fd"/></linearGradient>
+  </defs>
+  <rect width="800" height="240" fill="url(#sky4)"/>
+  <!-- Background houses -->
+  <rect x="520" y="185" width="110" height="65" fill="#f3f4f2"/>
+  <polygon points="510,185 575,150 640,185" fill="#a8553b"/>
+  <!-- Green corner lot -->
+  <polygon points="80,275 560,235 760,315 240,420" fill="#63ab57"/>
+  <!-- Paved corner streets -->
+  <polygon points="0,270 80,275 240,420 240,450 0,450" fill="#6e7673"/>
+  <polygon points="240,420 760,315 800,330 800,450 240,450" fill="#5e6663"/>
+  <!-- Corner boundary markers -->
+  <line x1="90" y1="276" x2="245" y2="410" stroke="#ffffff" stroke-width="4" stroke-dasharray="10 8"/>
+  <line x1="245" y1="410" x2="745" y2="314" stroke="#ffffff" stroke-width="4" stroke-dasharray="10 8"/>
+  <!-- Lapacho pink tree -->
+  <rect x="655" y="195" width="14" height="70" fill="#6e4b34"/>
+  <circle cx="662" cy="175" r="42" fill="#e57ca8"/>
+  <circle cx="635" cy="188" r="28" fill="#ed95b9"/>
+  <circle cx="690" cy="188" r="28" fill="#d96798"/>
+  <!-- Label -->
+  <rect x="20" y="395" width="295" height="34" rx="17" fill="#173f35" opacity="0.88"/>
+  <text x="40" y="417" fill="#ffffff" font-family="system-ui,sans-serif" font-size="14" font-weight="700">Terreno esquina · Foto ilustrativa</text>
+</svg>

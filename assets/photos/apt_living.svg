@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Departamento con balcón">
+  <rect width="800" height="450" fill="#eef2f0"/>
+  <!-- Skyline through balcony doors -->
+  <rect x="260" y="40" width="480" height="295" fill="#9dd2f0" stroke="#ffffff" stroke-width="10"/>
+  <rect x="310" y="140" width="55" height="190" fill="#cad7df"/>
+  <rect x="380" y="110" width="70" height="220" fill="#b4c6d1"/>
+  <rect x="470" y="160" width="60" height="170" fill="#cad7df"/>
+  <rect x="555" y="125" width="80" height="205" fill="#a8bcc9"/>
+  <circle cx="320" cy="300" r="34" fill="#4f9454"/>
+  <circle cx="440" cy="305" r="40" fill="#3e7f44"/>
+  <circle cx="620" cy="300" r="38" fill="#4f9454"/>
+  <!-- Balcony railing -->
+  <line x1="260" y1="265" x2="740" y2="265" stroke="#2c3e38" stroke-width="6"/>
+  <rect x="260" y="268" width="480" height="65" fill="#ffffff" opacity="0.22"/>
+  <!-- Floor -->
+  <rect y="335" width="800" height="115" fill="#d9cfc0"/>
+  <!-- Modern armchair -->
+  <rect x="75" y="255" width="125" height="90" rx="16" fill="#1d5b79"/>
+  <rect x="85" y="345" width="10" height="32" fill="#3a2f28"/>
+  <rect x="180" y="345" width="10" height="32" fill="#3a2f28"/>
+  <!-- Indoor plant -->
+  <rect x="210" y="325" width="38" height="44" rx="6" fill="#b86b43"/>
+  <ellipse cx="229" cy="296" rx="22" ry="34" fill="#2d6e3e"/>
+  <!-- Label -->
+  <rect x="20" y="395" width="295" height="34" rx="17" fill="#1d5b79" opacity="0.9"/>
+  <text x="40" y="417" fill="#ffffff" font-family="system-ui,sans-serif" font-size="14" font-weight="700">Departamento · Foto ilustrativa</text>
+</svg>

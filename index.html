@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#173f35">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="Mapa interactivo de inmuebles en Paraguay. Tocá el precio en el mapa para ver fotos y contactar por WhatsApp.">
+  <title>HABITA · Inmuebles en Paraguay</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  >
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-name">habita</span>
+      <small>PARAGUAY · CATÁLOGO DEMO</small>
+    </div>
+    <button type="button" class="btn btn-light" id="savedTopBtn" aria-label="Ver propiedades guardadas">
+      ♡ Guardados <span class="badge" id="savedCount">0</span>
+    </button>
+  </header>
+
+  <main class="container">
+    <div class="notice" role="status">
+      <strong>Versión demostrativa:</strong> tocá cualquier <strong>precio en el mapa</strong> para abrir las fotos y los botones de contacto. Los teléfonos publicados son de ejemplo.
+    </div>
+
+    <section class="controls" aria-label="Filtros de búsqueda">
+      <div class="row search">
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Buscar barrio, ciudad o palabra clave (ej. Villa Morra, San Bernardino…)"
+          autocomplete="off"
+          maxlength="100"
+        >
+        <button type="button" class="btn btn-soft" id="locateBtn" title="Centrar en mi ubicación" aria-label="Centrar en mi ubicación">
+          ⌖ Mi ubicación
+        </button>
+      </div>
+
+      <div class="tabs" id="kindTabs" role="tablist" aria-label="Tipo de operación">
+        <button type="button" class="tab active" data-kind="Todos" role="tab" aria-selected="true">Todos</button>
+        <button type="button" class="tab" data-kind="Venta" role="tab" aria-selected="false">Venta</button>
+        <button type="button" class="tab" data-kind="Alquiler" role="tab" aria-selected="false">Alquiler</button>
+        <button type="button" class="tab" data-kind="Temporal" role="tab" aria-selected="false">Temporales</button>
+      </div>
+
+      <div class="filters">
+        <select id="typeFilter" aria-label="Tipo de inmueble">
+          <option value="">Todos los tipos</option>
+          <option value="Casa">Casa</option>
+          <option value="Departamento">Departamento</option>
+          <option value="Terreno">Terreno</option>
+          <option value="Quinta">Quinta</option>
+          <option value="Local comercial">Local comercial</option>
+          <option value="Oficina">Oficina</option>
+        </select>
+
+        <select id="bedsFilter" aria-label="Cantidad mínima de dormitorios">
+          <option value="0">Dormitorios: cualquiera</option>
+          <option value="1">1 o más</option>
+          <option value="2">2 o más</option>
+          <option value="3">3 o más</option>
+          <option value="4">4 o más</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="map-section" id="mapSection" aria-label="Mapa de propiedades">
+      <div id="map" role="region" aria-label="Mapa interactivo de inmuebles"></div>
+      <div class="maptools">
+        <button type="button" class="btn btn-soft btn-sm" id="startAreaBtn">⌖ Dibujar zona</button>
+        <button type="button" class="btn btn-soft btn-sm" id="finishAreaBtn" hidden>Terminar zona</button>
+        <button type="button" class="btn btn-soft btn-sm" id="clearAreaBtn" hidden>Quitar zona</button>
+        <button type="button" class="btn btn-soft btn-sm" id="resetViewBtn">Ver todas</button>
+      </div>
+      <p class="hint" id="mapHint">Tocá un precio en el mapa para ver las fotos y el contacto de la propiedad.</p>
+    </section>
+
+    <section aria-label="Listado de propiedades">
+      <div class="topline">
+        <strong id="resultsCount">Cargando propiedades…</strong>
+        <span class="muted">Tocá una ficha o un precio en el mapa</span>
+      </div>
+      <div class="list" id="propertyList"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Navegación rápida">
+    <button type="button" id="navExploreBtn">⌂ Explorar</button>
+    <button type="button" id="navMapBtn">⌖ Mapa</button>
+    <button type="button" id="navSavedBtn">♡ Guardados</button>
+  </nav>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="sheet" id="sheet"></div>
+  </div>
+
+  <footer class="footer">
+    HABITA · Demo de catálogo inmobiliario en Paraguay · Datos ilustrativos
+  </footer>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+    defer
+  ></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

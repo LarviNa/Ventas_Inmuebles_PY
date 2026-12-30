@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Quincho con piscina">
+  <defs>
+    <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#76bce6"/><stop offset="100%" stop-color="#d7effc"/></linearGradient>
+    <linearGradient id="pool" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2bb3d6"/><stop offset="100%" stop-color="#1987b8"/></linearGradient>
+  </defs>
+  <rect width="800" height="260" fill="url(#sky2)"/>
+  <rect y="250" width="800" height="200" fill="#5da157"/>
+  <!-- Pergola / Quincho -->
+  <rect x="80" y="130" width="330" height="24" fill="#6b4426"/>
+  <rect x="95" y="154" width="16" height="145" fill="#7d502e"/>
+  <rect x="380" y="154" width="16" height="145" fill="#7d502e"/>
+  <!-- Brick grill / Parrilla -->
+  <rect x="135" y="190" width="150" height="108" fill="#a84f39" rx="3"/>
+  <rect x="165" y="210" width="90" height="50" fill="#2c2523"/>
+  <rect x="180" y="140" width="60" height="50" fill="#b85b44"/>
+  <!-- Patio deck -->
+  <polygon points="60,298 440,298 410,360 30,360" fill="#ded6c8"/>
+  <!-- Swimming pool -->
+  <polygon points="440,305 745,305 785,415 395,415" fill="#eceae4"/>
+  <polygon points="456,317 732,317 764,402 418,402" fill="url(#pool)"/>
+  <!-- Water ripples -->
+  <path d="M480 350 Q520 342 560 350 T640 350" stroke="#9be4f7" stroke-width="3" fill="none" opacity="0.7"/>
+  <path d="M460 378 Q510 370 560 378 T680 378" stroke="#9be4f7" stroke-width="3" fill="none" opacity="0.6"/>
+  <!-- Garden trees -->
+  <circle cx="520" cy="245" r="36" fill="#2d6e3e"/>
+  <circle cx="570" cy="235" r="44" fill="#3b824d"/>
+  <circle cx="635" cy="245" r="38" fill="#2d6e3e"/>
+  <!-- Label -->
+  <rect x="20" y="395" width="290" height="34" rx="17" fill="#173f35" opacity="0.86"/>
+  <text x="40" y="417" fill="#ffffff" font-family="system-ui,sans-serif" font-size="14" font-weight="700">Quincho y piscina · Foto ilustrativa</text>
+</svg>

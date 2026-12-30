@@ -1,0 +1,118 @@
+[
+  {
+    "id": "py-001",
+    "title": "Casa moderna con quincho y piscina",
+    "kind": "Venta",
+    "type": "Casa",
+    "price": "Gs. 850.000.000",
+    "shortPrice": "Gs. 850M",
+    "zone": "Villa Morra, Asunción",
+    "beds": 3,
+    "baths": 3,
+    "area": 220,
+    "land": 360,
+    "lat": -25.2947,
+    "lng": -57.5818,
+    "agent": "María González (Demo)",
+    "phone": "595981000001",
+    "desc": "Casa familiar de dos plantas en zona residencial tranquila. Cuenta con sala comedor integrada, cocina amoblada, quincho con parrilla, piscina y cochera para dos vehículos.",
+    "photos": [
+      "assets/photos/house_modern_ext.svg",
+      "assets/photos/house_modern_int.svg",
+      "assets/photos/house_quincho.svg"
+    ],
+    "demo": true
+  },
+  {
+    "id": "py-002",
+    "title": "Departamento luminoso con balcón",
+    "kind": "Alquiler",
+    "type": "Departamento",
+    "price": "Gs. 3.800.000 / mes",
+    "shortPrice": "Gs. 3,8M/mes",
+    "zone": "Las Mercedes, Asunción",
+    "beds": 2,
+    "baths": 2,
+    "area": 95,
+    "land": 0,
+    "lat": -25.2788,
+    "lng": -57.5805,
+    "agent": "Inmobiliaria Centro (Demo)",
+    "phone": "595981000002",
+    "desc": "Departamento moderno amoblado con vista arbolada, balcón amplio, aire acondicionado en todos los ambientes y cochera techada.",
+    "photos": [
+      "assets/photos/apt_living.svg",
+      "assets/photos/house_modern_int.svg"
+    ],
+    "demo": true
+  },
+  {
+    "id": "py-003",
+    "title": "Quinta de fin de semana con piscina",
+    "kind": "Temporal",
+    "type": "Quinta",
+    "price": "Gs. 650.000 / noche",
+    "shortPrice": "Gs. 650k/noche",
+    "zone": "San Bernardino",
+    "beds": 3,
+    "baths": 2,
+    "area": 150,
+    "land": 500,
+    "lat": -25.3022,
+    "lng": -57.2978,
+    "agent": "Carlos Benítez (Demo)",
+    "phone": "595981000003",
+    "desc": "Alquiler temporal ideal para familias y grupos. Amplia galería, piscina, quincho con parrilla y patio parquizado a minutos del centro de San Bernardino.",
+    "photos": [
+      "assets/photos/quinta_sanber.svg",
+      "assets/photos/house_quincho.svg"
+    ],
+    "demo": true
+  },
+  {
+    "id": "py-004",
+    "title": "Terreno en esquina listo para construir",
+    "kind": "Venta",
+    "type": "Terreno",
+    "price": "Gs. 420.000.000",
+    "shortPrice": "Gs. 420M",
+    "zone": "Lambaré",
+    "beds": 0,
+    "baths": 0,
+    "area": 0,
+    "land": 420,
+    "lat": -25.3465,
+    "lng": -57.6064,
+    "agent": "Ana Ruiz (Demo)",
+    "phone": "595981000004",
+    "desc": "Terreno plano en esquina sobre calle asfaltada, zona residencial consolidada con todos los servicios en puerta y rápida salida hacia Asunción.",
+    "photos": [
+      "assets/photos/terreno_esquina.svg"
+    ],
+    "demo": true
+  },
+  {
+    "id": "py-005",
+    "title": "Casa a estrenar en barrio cerrado",
+    "kind": "Venta",
+    "type": "Casa",
+    "price": "Gs. 620.000.000",
+    "shortPrice": "Gs. 620M",
+    "zone": "Luque",
+    "beds": 3,
+    "baths": 2,
+    "area": 165,
+    "land": 300,
+    "lat": -25.2667,
+    "lng": -57.4872,
+    "agent": "Desarrollos Norte (Demo)",
+    "phone": "595981000005",
+    "desc": "Vivienda a estrenar cerca de la autopista Silvio Pettirossi. Ambientes amplios, patio con quincho, galería y seguridad 24 hs.",
+    "photos": [
+      "assets/photos/house_modern_int.svg",
+      "assets/photos/house_modern_ext.svg",
+      "assets/photos/house_quincho.svg"
+    ],
+    "demo": true
+  }
+]
