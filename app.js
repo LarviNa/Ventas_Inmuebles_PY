@@ -1,8 +1,8 @@
 (() => {
   'use strict';
 
-  const DEFAULT_CENTER = [-25.30, -57.56];
-  const DEFAULT_ZOOM = 11;
+  const DEFAULT_CENTER = [-25.3455, -57.6120];
+  const DEFAULT_ZOOM = 13;
   const SAVED_KEY = 'habita_saved_v3';
 
   let properties = [];
