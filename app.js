@@ -67,7 +67,9 @@
   function loadSavedIds() {
     try {
       const raw = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
-      return Array.isArray(raw) ? raw.filter((id) => typeof id === 'string' || typeof id === 'number') : [];
+      return Array.isArray(raw)
+        ? raw.filter((id) => typeof id === 'string' && id.length <= 64).slice(0, 100)
+        : [];
     } catch {
       return [];
     }
@@ -109,18 +111,12 @@
     fabWaBtn.href = url;
   }
 
+  const SAFE_PHOTO_RE = /^(\.\/)?assets\/photos\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp|svg)$/i;
+
   function isSafePhotoUrl(url) {
     if (typeof url !== 'string') return false;
     const trimmed = url.trim();
-    if (trimmed.startsWith('assets/') || trimmed.startsWith('./assets/')) {
-      return !trimmed.includes('..');
-    }
-    try {
-      const parsed = new URL(trimmed);
-      return parsed.protocol === 'https:';
-    } catch {
-      return false;
-    }
+    return SAFE_PHOTO_RE.test(trimmed) && !trimmed.includes('..');
   }
 
   function inferCurrency(item) {

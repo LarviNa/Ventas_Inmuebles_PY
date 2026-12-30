@@ -8,15 +8,27 @@
   const LAMBARE_CENTER = [-25.3455, -57.6120];
 
   const TOKEN_SESSION_KEY = 'habita_gh_token_session';
-  const TOKEN_LOCAL_KEY = 'habita_gh_token_local';
   const MY_AGENT_KEY = 'habita_admin_agent';
   const MY_PHONE_KEY = 'habita_admin_phone';
+  const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+  const MAX_FAILED_ATTEMPTS = 5;
+  const LOCKOUT_MS = 60 * 1000; // 60s cooldown after 5 failed attempts
+  const MAX_PHOTOS_PER_PROP = 10;
+  const MAX_IMAGE_BYTES = 12 * 1024 * 1024; // 12 MB raw before compression
+  const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+  const SAFE_PHOTO_RE = /^(\.\/)?assets\/photos\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp|svg)$/i;
 
-  let token = sessionStorage.getItem(TOKEN_SESSION_KEY) || localStorage.getItem(TOKEN_LOCAL_KEY) || '';
+  // Clean up any legacy persistent token from localStorage
+  localStorage.removeItem('habita_gh_token_local');
+
+  let token = sessionStorage.getItem(TOKEN_SESSION_KEY) || '';
   let isConnected = false;
   let hasUnsavedChanges = false;
   let properties = [];
   let editingId = null;
+  let failedAttempts = 0;
+  let lockedUntil = 0;
+  let idleTimer = null;
 
   // Each photo entry in form: { path: string|null, previewUrl: string, base64: string|null }
   let formPhotos = [];
@@ -33,7 +45,6 @@
   const adminWorkspace = document.getElementById('adminWorkspace');
   const authForm = document.getElementById('authForm');
   const tokenInput = document.getElementById('tokenInput');
-  const rememberToken = document.getElementById('rememberToken');
   const connectBtn = document.getElementById('connectBtn');
   const disconnectBtn = document.getElementById('disconnectBtn');
   const publishBtn = document.getElementById('publishBtn');
@@ -107,21 +118,48 @@
     return repo;
   }
 
-  async function connectWithToken(candidate, persistLocal) {
+  function resetIdleTimer() {
+    if (idleTimer) clearTimeout(idleTimer);
+    if (!isConnected) return;
+    idleTimer = setTimeout(() => {
+      disconnect('Sesión bloqueada automáticamente por 30 minutos de inactividad.');
+    }, IDLE_TIMEOUT_MS);
+  }
+
+  function isSafePhotoPath(path) {
+    return typeof path === 'string' && SAFE_PHOTO_RE.test(path.trim()) && !path.includes('..');
+  }
+
+  async function connectWithToken(candidate) {
+    const now = Date.now();
+    if (now < lockedUntil) {
+      const secs = Math.ceil((lockedUntil - now) / 1000);
+      lockError.textContent = `Demasiados intentos fallidos. Esperá ${secs}s para volver a intentar.`;
+      lockError.hidden = false;
+      return;
+    }
+
+    if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,255}$/.test(candidate)) {
+      failedAttempts++;
+      if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
+        lockedUntil = Date.now() + LOCKOUT_MS;
+        failedAttempts = 0;
+      }
+      lockError.textContent = 'Formato de token inválido. Usá un GitHub Fine-Grained Token (github_pat_…).';
+      lockError.hidden = false;
+      return;
+    }
+
     connectBtn.disabled = true;
     connectBtn.textContent = 'Verificando…';
     lockError.hidden = true;
     hideBanner();
     try {
       await verifyGitHubToken(candidate);
+      failedAttempts = 0;
       token = candidate;
       isConnected = true;
       sessionStorage.setItem(TOKEN_SESSION_KEY, token);
-      if (persistLocal) {
-        localStorage.setItem(TOKEN_LOCAL_KEY, token);
-      } else {
-        localStorage.removeItem(TOKEN_LOCAL_KEY);
-      }
       tokenInput.value = '';
       lockScreen.hidden = true;
       adminWorkspace.hidden = false;
@@ -133,10 +171,18 @@
       resetForm();
       await loadInitialCatalog();
       updatePublishButton();
+      resetIdleTimer();
+      if (candidate.startsWith('ghp_')) {
+        showBanner('Aviso de seguridad: estás usando un token clásico (ghp_). Se recomienda un Fine-Grained Token (github_pat_) limitado solo a este repositorio.', true);
+      }
     } catch (err) {
+      failedAttempts++;
+      if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
+        lockedUntil = Date.now() + LOCKOUT_MS;
+        failedAttempts = 0;
+      }
       isConnected = false;
       sessionStorage.removeItem(TOKEN_SESSION_KEY);
-      localStorage.removeItem(TOKEN_LOCAL_KEY);
       lockError.textContent = err.message || 'Token inválido. Verificá los permisos e intentá de nuevo.';
       lockError.hidden = false;
       lockScreen.hidden = false;
@@ -147,17 +193,22 @@
     }
   }
 
-  function disconnect() {
+  function disconnect(reasonMsg = '') {
+    if (idleTimer) clearTimeout(idleTimer);
     token = '';
     isConnected = false;
     hasUnsavedChanges = false;
     properties = [];
     pendingUploadsByProp.clear();
     sessionStorage.removeItem(TOKEN_SESSION_KEY);
-    localStorage.removeItem(TOKEN_LOCAL_KEY);
     adminWorkspace.hidden = true;
     lockScreen.hidden = false;
-    lockError.hidden = true;
+    if (reasonMsg) {
+      lockError.textContent = reasonMsg;
+      lockError.hidden = false;
+    } else {
+      lockError.hidden = true;
+    }
     tokenInput.focus();
   }
 
@@ -186,6 +237,8 @@
     if (!existingLayer) return;
     existingLayer.clearLayers();
     properties.forEach((p) => {
+      const tip = document.createElement('span');
+      tip.textContent = `${p.shortPrice} · ${p.zone}`;
       const dot = L.circleMarker([p.lat, p.lng], {
         radius: 7,
         color: '#173f35',
@@ -193,7 +246,7 @@
         fillOpacity: 0.9,
         weight: 2,
       })
-        .bindTooltip(`${p.shortPrice} · ${p.zone}`)
+        .bindTooltip(tip)
         .on('click', () => startEdit(p));
       dot.addTo(existingLayer);
     });
@@ -452,10 +505,33 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (Array.isArray(data)) {
-        properties = data.map((p) => ({
-          ...p,
-          kind: p.kind === 'Alquiler' ? 'Alquiler' : 'Venta',
-        }));
+        properties = data
+          .filter((p) => p && typeof p === 'object' && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng)))
+          .map((p) => ({
+            id: String(p.id || `lam-${Date.now()}`),
+            title: String(p.title || 'Propiedad').slice(0, 140),
+            kind: p.kind === 'Alquiler' ? 'Alquiler' : 'Venta',
+            type: String(p.type || 'Casa').slice(0, 60),
+            currency: p.currency === 'USD' ? 'USD' : 'PYG',
+            priceValue: Number(p.priceValue) || 0,
+            price: String(p.price || 'Consultar').slice(0, 60),
+            shortPrice: String(p.shortPrice || p.price || 'Consultar').slice(0, 24),
+            zone: String(p.zone || 'Lambaré').slice(0, 100),
+            beds: Math.max(0, Number(p.beds) || 0),
+            baths: Math.max(0, Number(p.baths) || 0),
+            area: Math.max(0, Number(p.area) || 0),
+            land: Math.max(0, Number(p.land) || 0),
+            lat: Number(p.lat),
+            lng: Number(p.lng),
+            agent: String(p.agent || 'HABITA Lambaré').slice(0, 80),
+            phone: String(p.phone || '').replace(/\D/g, '').slice(0, 15),
+            status: ['Disponible', 'Reservada', 'Vendida'].includes(p.status) ? p.status : 'Disponible',
+            credit: Boolean(p.credit),
+            financing: Boolean(p.financing),
+            brandNew: Boolean(p.brandNew),
+            desc: String(p.desc || '').slice(0, 800),
+            photos: Array.isArray(p.photos) ? p.photos.filter(isSafePhotoPath) : [],
+          }));
       }
     } catch {
       showBanner('No se pudo cargar data/casas.json inicial.', true);
@@ -469,10 +545,13 @@
     e.preventDefault();
     const candidate = tokenInput.value.trim();
     if (!candidate) return;
-    connectWithToken(candidate, rememberToken.checked);
+    connectWithToken(candidate);
   });
 
-  disconnectBtn.addEventListener('click', disconnect);
+  disconnectBtn.addEventListener('click', () => disconnect());
+  ['click', 'keydown', 'input'].forEach((evt) => {
+    document.addEventListener(evt, resetIdleTimer, { passive: true });
+  });
   publishBtn.addEventListener('click', publishToGitHub);
   newPropBtn.addEventListener('click', resetForm);
   cancelEditBtn.addEventListener('click', resetForm);
@@ -481,6 +560,18 @@
     const files = [...photoInput.files];
     if (!files.length) return;
     for (const file of files) {
+      if (formPhotos.length >= MAX_PHOTOS_PER_PROP) {
+        showBanner(`Máximo ${MAX_PHOTOS_PER_PROP} fotos por propiedad.`, true);
+        break;
+      }
+      if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+        showBanner(`Formato no permitido (${file.name}). Usá JPG, PNG o WebP.`, true);
+        continue;
+      }
+      if (file.size > MAX_IMAGE_BYTES) {
+        showBanner(`La imagen "${file.name}" supera el límite de 12 MB.`, true);
+        continue;
+      }
       try {
         const compressed = await compressImageFile(file);
         formPhotos.push(compressed);
@@ -582,7 +673,7 @@
 
   // Boot: stay locked until token is verified
   if (token) {
-    connectWithToken(token, Boolean(localStorage.getItem(TOKEN_LOCAL_KEY)));
+    connectWithToken(token);
   } else {
     tokenInput.focus();
   }

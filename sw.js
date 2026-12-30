@@ -1,4 +1,4 @@
-const CACHE = 'habita-py-v7';
+const CACHE = 'habita-py-v8';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
