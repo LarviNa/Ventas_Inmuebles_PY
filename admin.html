@@ -113,6 +113,34 @@
             <input id="fShortPrice" name="shortPrice" required maxlength="24" placeholder="Ej. Gs. 850M o USD 120k">
           </div>
 
+          <div>
+            <label for="fCurrency">Moneda</label>
+            <select id="fCurrency" name="currency">
+              <option value="PYG">Guaraníes (Gs.)</option>
+              <option value="USD">Dólares (USD)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="fPriceValue">Precio numérico (para filtros)</label>
+            <input id="fPriceValue" name="priceValue" type="number" min="0" step="any" placeholder="Ej. 850000000 o 120000">
+          </div>
+
+          <div>
+            <label for="fStatus">Estado</label>
+            <select id="fStatus" name="status">
+              <option value="Disponible">Disponible</option>
+              <option value="Reservada">Reservada</option>
+              <option value="Vendida">Vendida</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <label class="check-inline"><input type="checkbox" name="credit"> Apta crédito</label>
+            <label class="check-inline"><input type="checkbox" name="financing"> Financiación propia</label>
+            <label class="check-inline"><input type="checkbox" name="brandNew"> A estrenar</label>
+          </div>
+
           <div class="full">
             <label for="fZone">Barrio / Zona *</label>
             <input id="fZone" name="zone" required maxlength="100" value="Lambaré" placeholder="Ej. Barrio Santo Domingo, Lambaré">

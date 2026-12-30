@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#173f35">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="description" content="Mapa interactivo de inmuebles en Paraguay. Tocá el precio en el mapa para ver fotos y contactar por WhatsApp.">
+  <meta name="description" content="Explorá casas e inmuebles disponibles en Lambaré, Paraguay. Tocá el precio en el mapa para ver fotos, detalles y consultar directo por WhatsApp.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="HABITA · Casas en Lambaré, Paraguay">
+  <meta property="og:description" content="Mapa interactivo con precios visibles en Lambaré. Tocá el precio para ver fotos y escribir directo por WhatsApp.">
+  <meta property="og:image" content="./assets/photos/house_modern_ext.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <title>HABITA · Casas en Lambaré, Paraguay</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link
@@ -28,10 +34,6 @@
   </header>
 
   <main class="container">
-    <div class="notice" role="status">
-      <strong>Versión demostrativa:</strong> tocá cualquier <strong>precio en el mapa</strong> para abrir las fotos y los botones de contacto. Los teléfonos publicados son de ejemplo.
-    </div>
-
     <section class="controls" aria-label="Filtros de búsqueda">
       <div class="row search">
         <input
@@ -70,18 +72,45 @@
           <option value="3">3 o más</option>
           <option value="4">4 o más</option>
         </select>
+
+        <select id="currencyFilter" aria-label="Moneda">
+          <option value="">Todas las monedas</option>
+          <option value="PYG">Guaraníes (Gs.)</option>
+          <option value="USD">Dólares (USD)</option>
+        </select>
+
+        <input
+          id="maxPriceFilter"
+          type="number"
+          min="0"
+          step="any"
+          inputmode="numeric"
+          placeholder="Precio máximo (ej. 850000000 o 150000)"
+          aria-label="Precio máximo"
+        >
+      </div>
+
+      <div class="quick-checks">
+        <label class="chip-check">
+          <input type="checkbox" id="creditOnlyFilter">
+          <span>Solo aptas crédito bancario</span>
+        </label>
+        <label class="chip-check">
+          <input type="checkbox" id="availableOnlyFilter">
+          <span>Ocultar reservadas / vendidas</span>
+        </label>
       </div>
     </section>
 
     <section class="map-section" id="mapSection" aria-label="Mapa de propiedades">
-      <div id="map" role="region" aria-label="Mapa interactivo de inmuebles"></div>
+      <div id="map" role="region" aria-label="Mapa interactivo de inmuebles en Lambaré"></div>
       <div class="maptools">
         <button type="button" class="btn btn-soft btn-sm" id="startAreaBtn">⌖ Dibujar zona</button>
         <button type="button" class="btn btn-soft btn-sm" id="finishAreaBtn" hidden>Terminar zona</button>
         <button type="button" class="btn btn-soft btn-sm" id="clearAreaBtn" hidden>Quitar zona</button>
         <button type="button" class="btn btn-soft btn-sm" id="resetViewBtn">Ver todas</button>
       </div>
-      <p class="hint" id="mapHint">Tocá un precio en el mapa para ver las fotos y el contacto de la propiedad.</p>
+      <p class="hint" id="mapHint">Tocá cualquier precio en el mapa para ver fotos, detalles y contactar directo por WhatsApp.</p>
     </section>
 
     <section aria-label="Listado de propiedades">
@@ -91,6 +120,16 @@
       </div>
       <div class="list" id="propertyList"></div>
     </section>
+
+    <section class="cta-banner" aria-label="Búsqueda personalizada por WhatsApp">
+      <div>
+        <h3>¿No encontrás la casa que buscás en Lambaré?</h3>
+        <p class="muted">Decinos tu presupuesto y zona preferida por WhatsApp y te avisamos apenas ingrese una opción ideal.</p>
+      </div>
+      <a class="btn btn-wa" id="customSearchWaBtn" href="#" target="_blank" rel="noopener noreferrer">
+        Consultar por WhatsApp
+      </a>
+    </section>
   </main>
 
   <nav class="bottom-nav" aria-label="Navegación rápida">
@@ -99,12 +138,32 @@
     <button type="button" id="navSavedBtn">♡ Guardados</button>
   </nav>
 
+  <a
+    class="fab-wa"
+    id="fabWaBtn"
+    href="#"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Escribir por WhatsApp"
+    title="Consultar por WhatsApp"
+  >
+    WhatsApp
+  </a>
+
   <div class="modal" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
     <div class="sheet" id="sheet"></div>
   </div>
 
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-hidden="true">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Cerrar pantalla completa">✕</button>
+    <button type="button" class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="Foto anterior">‹</button>
+    <img class="lightbox-img" id="lightboxImg" alt="">
+    <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Foto siguiente">›</button>
+    <div class="lightbox-counter" id="lightboxCounter"></div>
+  </div>
+
   <footer class="footer">
-    HABITA · Demo de catálogo inmobiliario en Paraguay · Datos ilustrativos
+    HABITA Lambaré · Catálogo Inmobiliario · Paraguay
   </footer>
 
   <script

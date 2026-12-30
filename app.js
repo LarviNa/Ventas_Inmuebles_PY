@@ -17,14 +17,19 @@
   let areaPolygon = null;
   let areaFilter = null;
 
-  // Modal gallery state
+  // Gallery / Lightbox state
   let currentPhotos = [];
   let currentPhotoIndex = 0;
+  let currentTitle = '';
 
   // DOM refs
   const searchInput = document.getElementById('searchInput');
   const typeFilter = document.getElementById('typeFilter');
   const bedsFilter = document.getElementById('bedsFilter');
+  const currencyFilter = document.getElementById('currencyFilter');
+  const maxPriceFilter = document.getElementById('maxPriceFilter');
+  const creditOnlyFilter = document.getElementById('creditOnlyFilter');
+  const availableOnlyFilter = document.getElementById('availableOnlyFilter');
   const kindTabs = document.getElementById('kindTabs');
   const mapEl = document.getElementById('map');
   const mapHint = document.getElementById('mapHint');
@@ -42,6 +47,16 @@
   const navExploreBtn = document.getElementById('navExploreBtn');
   const navMapBtn = document.getElementById('navMapBtn');
   const navSavedBtn = document.getElementById('navSavedBtn');
+  const customSearchWaBtn = document.getElementById('customSearchWaBtn');
+  const fabWaBtn = document.getElementById('fabWaBtn');
+
+  // Lightbox refs
+  const lightbox = document.getElementById('lightbox');
+  const lightboxImg = document.getElementById('lightboxImg');
+  const lightboxClose = document.getElementById('lightboxClose');
+  const lightboxPrev = document.getElementById('lightboxPrev');
+  const lightboxNext = document.getElementById('lightboxNext');
+  const lightboxCounter = document.getElementById('lightboxCounter');
 
   function loadSavedIds() {
     try {
@@ -56,7 +71,7 @@
     try {
       localStorage.setItem(SAVED_KEY, JSON.stringify(savedIds));
     } catch {
-      // Ignore storage quota / private browsing errors
+      // Ignore storage errors
     }
     updateSavedBadge();
   }
@@ -67,6 +82,25 @@
 
   function sanitizePhone(phone) {
     return String(phone || '').replace(/\D/g, '').slice(0, 15);
+  }
+
+  function getPrimaryWhatsAppPhone() {
+    const found = properties.find((p) => p.phone);
+    return found ? found.phone : '595981000001';
+  }
+
+  function buildGeneralWaUrl(extraContext = '') {
+    const phone = getPrimaryWhatsAppPhone();
+    const baseMsg = extraContext
+      ? `Hola, estoy buscando una propiedad en Lambaré (${extraContext}). ¿Qué opciones tienen disponibles?`
+      : 'Hola, estoy buscando casa en Lambaré y me gustaría recibir opciones disponibles según mi presupuesto.';
+    return `https://wa.me/${phone}?text=${encodeURIComponent(baseMsg)}`;
+  }
+
+  function updateGeneralWaLinks() {
+    const url = buildGeneralWaUrl();
+    customSearchWaBtn.href = url;
+    fabWaBtn.href = url;
   }
 
   function isSafePhotoUrl(url) {
@@ -83,6 +117,19 @@
     }
   }
 
+  function inferCurrency(item) {
+    if (item.currency === 'USD' || item.currency === 'PYG') return item.currency;
+    const p = String(item.price || '').toUpperCase();
+    return p.includes('USD') || p.includes('U$S') || p.includes('$') ? 'USD' : 'PYG';
+  }
+
+  function inferPriceValue(item) {
+    const explicit = Number(item.priceValue);
+    if (Number.isFinite(explicit) && explicit > 0) return explicit;
+    const digits = String(item.price || '').replace(/\D/g, '');
+    return digits ? Number(digits) : 0;
+  }
+
   function sanitizeProperty(item) {
     if (!item || typeof item !== 'object') return null;
     const lat = Number(item.lat);
@@ -91,25 +138,31 @@
       return null;
     }
     const photos = Array.isArray(item.photos) ? item.photos.filter(isSafePhotoUrl) : [];
+    const status = ['Disponible', 'Reservada', 'Vendida'].includes(item.status) ? item.status : 'Disponible';
     return {
       id: String(item.id ?? ''),
-      title: String(item.title || 'Propiedad sin título').slice(0, 140),
+      title: String(item.title || 'Propiedad').slice(0, 140),
       kind: ['Venta', 'Alquiler'].includes(item.kind) ? item.kind : 'Venta',
       type: String(item.type || 'Casa').slice(0, 60),
+      currency: inferCurrency(item),
+      priceValue: inferPriceValue(item),
       price: String(item.price || 'Consultar').slice(0, 60),
       shortPrice: String(item.shortPrice || item.price || 'Consultar').slice(0, 24),
-      zone: String(item.zone || 'Paraguay').slice(0, 100),
+      zone: String(item.zone || 'Lambaré').slice(0, 100),
       beds: Math.max(0, Number(item.beds) || 0),
       baths: Math.max(0, Number(item.baths) || 0),
       area: Math.max(0, Number(item.area) || 0),
       land: Math.max(0, Number(item.land) || 0),
       lat,
       lng,
-      agent: String(item.agent || 'Anunciante').slice(0, 80),
+      agent: String(item.agent || 'HABITA Lambaré').slice(0, 80),
       phone: sanitizePhone(item.phone),
+      status,
+      credit: Boolean(item.credit),
+      financing: Boolean(item.financing),
+      brandNew: Boolean(item.brandNew),
       desc: String(item.desc || '').slice(0, 800),
       photos,
-      demo: Boolean(item.demo),
     };
   }
 
@@ -120,23 +173,57 @@
     return node;
   }
 
+  function setUrlPropertyParam(id) {
+    try {
+      const url = new URL(window.location.href);
+      if (id) {
+        url.searchParams.set('casa', id);
+      } else {
+        url.searchParams.delete('casa');
+      }
+      history.replaceState(null, '', url.toString());
+    } catch {
+      // Ignore history API errors
+    }
+  }
+
+  function getShareUrl(id) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('casa', id);
+    return url.toString();
+  }
+
   async function loadCatalog() {
     try {
       const response = await fetch('./data/casas.json', { cache: 'no-cache' });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const raw = await response.json();
-      if (!Array.isArray(raw)) throw new Error('Formato de catálogo inválido');
+      if (!Array.isArray(raw)) throw new Error('Formato inválido');
       properties = raw.map(sanitizeProperty).filter(Boolean);
     } catch {
       properties = [];
       resultsCount.textContent = 'No se pudo cargar el catálogo';
       propertyList.replaceChildren(
-        el('div', 'empty', 'No pudimos cargar el archivo de propiedades. Revisá tu conexión e intentá nuevamente.')
+        el('div', 'empty', 'No pudimos cargar las propiedades. Revisá tu conexión e intentá nuevamente.')
       );
       return;
     }
+
+    updateGeneralWaLinks();
     render();
     fitMapToFiltered(false);
+
+    // Deep-link support (?casa=lam-001)
+    const params = new URLSearchParams(window.location.search);
+    const targetId = params.get('casa');
+    if (targetId) {
+      const found = properties.find((p) => p.id === targetId);
+      if (found) {
+        activeMarkerId = found.id;
+        if (map) map.setView([found.lat, found.lng], 15, { animate: false });
+        openPropertyDetail(found.id);
+      }
+    }
   }
 
   function initMap() {
@@ -188,11 +275,19 @@
     const query = (searchInput.value || '').trim().toLowerCase();
     const selectedType = typeFilter.value;
     const minBeds = Number(bedsFilter.value) || 0;
+    const selectedCurrency = currencyFilter.value;
+    const maxPrice = Number(maxPriceFilter.value) || 0;
+    const creditOnly = creditOnlyFilter.checked;
+    const availableOnly = availableOnlyFilter.checked;
 
     return properties.filter((p) => {
       if (activeKind !== 'Todos' && p.kind !== activeKind) return false;
       if (selectedType && p.type !== selectedType) return false;
       if (minBeds > 0 && p.beds < minBeds) return false;
+      if (selectedCurrency && p.currency !== selectedCurrency) return false;
+      if (maxPrice > 0 && p.priceValue > 0 && p.priceValue > maxPrice) return false;
+      if (creditOnly && !p.credit) return false;
+      if (availableOnly && p.status !== 'Disponible') return false;
       if (query) {
         const haystack = `${p.title} ${p.zone} ${p.type} ${p.desc}`.toLowerCase();
         if (!haystack.includes(query)) return false;
@@ -211,6 +306,16 @@
     }
     if (p.land > 0) parts.push(`${p.land} m² terreno`);
     return parts.join(' · ') || 'Consultar detalles';
+  }
+
+  function appendBadges(container, p) {
+    container.appendChild(el('span', 'tag', p.kind));
+    container.appendChild(el('span', 'tag', p.type));
+    if (p.status === 'Reservada') container.appendChild(el('span', 'tag tag--reservada', 'Reservada'));
+    if (p.status === 'Vendida') container.appendChild(el('span', 'tag tag--vendida', 'Vendida'));
+    if (p.credit) container.appendChild(el('span', 'tag tag--credit', 'Apta crédito'));
+    if (p.financing) container.appendChild(el('span', 'tag', 'Financiación propia'));
+    if (p.brandNew) container.appendChild(el('span', 'tag', 'A estrenar'));
   }
 
   function buildPropertyCard(p) {
@@ -237,8 +342,7 @@
     const top = el('div');
 
     const tags = el('div', 'tags');
-    tags.appendChild(el('span', 'tag', p.kind));
-    tags.appendChild(el('span', 'tag', p.type));
+    appendBadges(tags, p);
     top.appendChild(tags);
 
     top.appendChild(el('h3', 'card-title', p.title));
@@ -262,12 +366,16 @@
   }
 
   function createPricePinIcon(p, isActive) {
-    const kindClass = p.kind === 'Alquiler' ? ' price-pin--alquiler' : '';
+    let modClass = '';
+    if (p.status === 'Reservada') modClass = ' price-pin--reservada';
+    else if (p.status === 'Vendida') modClass = ' price-pin--vendida';
+    else if (p.kind === 'Alquiler') modClass = ' price-pin--alquiler';
+
     const activeClass = isActive ? ' price-pin--active' : '';
+    const label = p.status === 'Reservada' ? `${p.shortPrice} · Res.` : p.shortPrice;
 
     const wrapper = document.createElement('div');
-    const pill = el('div', `price-pin${kindClass}${activeClass}`, p.shortPrice);
-    wrapper.appendChild(pill);
+    wrapper.appendChild(el('div', `price-pin${modClass}${activeClass}`, label));
 
     return L.divIcon({
       className: 'price-marker-wrapper',
@@ -280,12 +388,26 @@
   function render() {
     const items = getFilteredProperties();
     resultsCount.textContent =
-      items.length === 1 ? '1 propiedad disponible' : `${items.length} propiedades disponibles`;
+      items.length === 1 ? '1 propiedad encontrada' : `${items.length} propiedades encontradas`;
 
     if (items.length === 0) {
-      propertyList.replaceChildren(
-        el('div', 'empty', 'No encontramos propiedades con esos filtros. Probá ampliar tu búsqueda.')
+      const emptyBox = el('div', 'empty');
+      emptyBox.appendChild(
+        el('div', '', 'No encontramos propiedades con esos filtros en este momento.')
       );
+      const filterDesc = [
+        searchInput.value.trim(),
+        typeFilter.value,
+        maxPriceFilter.value ? `hasta ${maxPriceFilter.value} ${currencyFilter.value || ''}` : '',
+      ]
+        .filter(Boolean)
+        .join(', ');
+      const waBtn = el('a', 'btn btn-wa', 'Pedir opciones por WhatsApp');
+      waBtn.href = buildGeneralWaUrl(filterDesc);
+      waBtn.target = '_blank';
+      waBtn.rel = 'noopener noreferrer';
+      emptyBox.appendChild(waBtn);
+      propertyList.replaceChildren(emptyBox);
     } else {
       const frag = document.createDocumentFragment();
       items.forEach((p) => frag.appendChild(buildPropertyCard(p)));
@@ -339,6 +461,64 @@
     document.body.style.overflow = '';
     currentPhotos = [];
     currentPhotoIndex = 0;
+    currentTitle = '';
+    setUrlPropertyParam(null);
+  }
+
+  // Lightbox fullscreen viewer
+  function updateLightbox() {
+    if (!currentPhotos.length) return;
+    lightboxImg.src = currentPhotos[currentPhotoIndex];
+    lightboxImg.alt = `${currentTitle} - Foto ${currentPhotoIndex + 1}`;
+    lightboxCounter.textContent = `${currentPhotoIndex + 1} / ${currentPhotos.length}`;
+    const multi = currentPhotos.length > 1;
+    lightboxPrev.hidden = !multi;
+    lightboxNext.hidden = !multi;
+  }
+
+  function openLightbox() {
+    if (!currentPhotos.length) return;
+    updateLightbox();
+    lightbox.classList.add('show');
+    lightbox.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeLightbox() {
+    lightbox.classList.remove('show');
+    lightbox.setAttribute('aria-hidden', 'true');
+  }
+
+  function stepLightbox(delta) {
+    if (currentPhotos.length < 2) return;
+    currentPhotoIndex = (currentPhotoIndex + delta + currentPhotos.length) % currentPhotos.length;
+    updateLightbox();
+    const gallery = document.getElementById('activeGallery');
+    if (gallery && typeof gallery._showPhoto === 'function') {
+      gallery._showPhoto(currentPhotoIndex);
+    }
+  }
+
+  function attachSwipe(targetEl, onNext, onPrev) {
+    let startX = 0;
+    targetEl.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length === 1) startX = e.touches[0].clientX;
+      },
+      { passive: true }
+    );
+    targetEl.addEventListener(
+      'touchend',
+      (e) => {
+        if (!e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        if (Math.abs(dx) > 40) {
+          if (dx < 0) onNext();
+          else onPrev();
+        }
+      },
+      { passive: true }
+    );
   }
 
   function buildGallery(photos, title) {
@@ -350,14 +530,17 @@
 
     currentPhotos = photos;
     currentPhotoIndex = 0;
+    currentTitle = title;
 
     const gallery = el('div', 'gallery');
     const hero = document.createElement('img');
     hero.className = 'gallery-hero';
     hero.src = photos[0];
     hero.alt = `${title} - Foto 1`;
+    hero.addEventListener('click', openLightbox);
     gallery.appendChild(hero);
 
+    gallery.appendChild(el('span', 'gallery-zoom-hint', 'Tocá para ampliar'));
     const counter = el('span', 'gallery-counter', `1 / ${photos.length}`);
     gallery.appendChild(counter);
 
@@ -375,14 +558,25 @@
       const prevBtn = el('button', 'gallery-nav gallery-prev', '‹');
       prevBtn.type = 'button';
       prevBtn.setAttribute('aria-label', 'Foto anterior');
-      prevBtn.addEventListener('click', () => showPhoto(currentPhotoIndex - 1));
+      prevBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showPhoto(currentPhotoIndex - 1);
+      });
 
       const nextBtn = el('button', 'gallery-nav gallery-next', '›');
       nextBtn.type = 'button';
       nextBtn.setAttribute('aria-label', 'Foto siguiente');
-      nextBtn.addEventListener('click', () => showPhoto(currentPhotoIndex + 1));
+      nextBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showPhoto(currentPhotoIndex + 1);
+      });
 
       gallery.append(prevBtn, nextBtn);
+      attachSwipe(
+        gallery,
+        () => showPhoto(currentPhotoIndex + 1),
+        () => showPhoto(currentPhotoIndex - 1)
+      );
     }
 
     container.appendChild(gallery);
@@ -412,14 +606,13 @@
     const p = properties.find((item) => item.id === id);
     if (!p) return;
 
+    setUrlPropertyParam(p.id);
     const wrap = el('div');
 
     // Header row
     const head = el('div', 'sheet-header');
     const tags = el('div', 'tags');
-    tags.appendChild(el('span', 'tag', p.kind));
-    tags.appendChild(el('span', 'tag', p.type));
-    if (p.demo) tags.appendChild(el('span', 'tag', 'Demo'));
+    appendBadges(tags, p);
 
     const closeBtn = el('button', 'btn btn-soft btn-sm', '✕ Cerrar');
     closeBtn.type = 'button';
@@ -461,18 +654,17 @@
 
     // Contact section
     const contactBox = el('div', 'contact-box');
-    contactBox.appendChild(el('h3', '', 'Contacto'));
+    contactBox.appendChild(el('h3', '', 'Contacto directo'));
     contactBox.appendChild(el('div', '', p.agent));
     if (p.phone) {
-      contactBox.appendChild(
-        el('div', 'muted', `+${p.phone}${p.demo ? ' (número de ejemplo)' : ''}`)
-      );
+      contactBox.appendChild(el('div', 'muted', `+${p.phone}`));
     }
 
+    const shareUrl = getShareUrl(p.id);
     const contactActions = el('div', 'actions');
     if (p.phone) {
-      const message = `Hola ${p.agent}, me interesa la propiedad "${p.title}" en ${p.zone} (${p.price}).`;
-      const waLink = el('a', 'btn btn-wa', 'Contactar por WhatsApp');
+      const message = `Hola ${p.agent}, me interesa la propiedad "${p.title}" en ${p.zone} (${p.price}). Link: ${shareUrl}`;
+      const waLink = el('a', 'btn btn-wa', 'Consultar por WhatsApp');
       waLink.href = `https://wa.me/${p.phone}?text=${encodeURIComponent(message)}`;
       waLink.target = '_blank';
       waLink.rel = 'noopener noreferrer';
@@ -485,7 +677,37 @@
     contactBox.appendChild(contactActions);
     wrap.appendChild(contactBox);
 
-    // Secondary actions
+    // Utility & Share actions
+    const shareActions = el('div', 'actions');
+
+    const shareWa = el('a', 'btn btn-soft', 'Compartir por WhatsApp');
+    const shareText = `Mirá esta propiedad en ${p.zone}: "${p.title}" (${p.price}) ${shareUrl}`;
+    shareWa.href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+    shareWa.target = '_blank';
+    shareWa.rel = 'noopener noreferrer';
+
+    const copyBtn = el('button', 'btn btn-soft', 'Copiar enlace');
+    copyBtn.type = 'button';
+    copyBtn.addEventListener('click', () => {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).then(() => {
+          copyBtn.textContent = '✓ Enlace copiado';
+          setTimeout(() => {
+            copyBtn.textContent = 'Copiar enlace';
+          }, 2000);
+        });
+      }
+    });
+
+    const gmapsLink = el('a', 'btn btn-soft', 'Abrir en Google Maps');
+    gmapsLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}`;
+    gmapsLink.target = '_blank';
+    gmapsLink.rel = 'noopener noreferrer';
+
+    shareActions.append(shareWa, copyBtn, gmapsLink);
+    wrap.appendChild(shareActions);
+
+    // Save & Focus map actions
     const footerActions = el('div', 'actions');
     const isSaved = savedIds.includes(p.id);
     const saveBtn = el('button', 'btn btn-soft', isSaved ? '♥ Guardada' : '♡ Guardar');
@@ -501,7 +723,7 @@
       persistSavedIds();
     });
 
-    const mapFocusBtn = el('button', 'btn btn-soft', 'Ver en el mapa');
+    const mapFocusBtn = el('button', 'btn btn-soft', 'Ubicar en el mapa');
     mapFocusBtn.type = 'button';
     mapFocusBtn.addEventListener('click', () => {
       activeMarkerId = p.id;
@@ -531,7 +753,9 @@
 
     const savedProps = properties.filter((p) => savedIds.includes(p.id));
     if (savedProps.length === 0) {
-      wrap.appendChild(el('p', 'muted', 'Todavía no guardaste propiedades. Tocá "Guardar" dentro de cualquier ficha.'));
+      wrap.appendChild(
+        el('p', 'muted', 'Todavía no guardaste propiedades. Tocá "Guardar" dentro de cualquier ficha.')
+      );
     } else {
       savedProps.forEach((p) => {
         const row = el('div', 'saved-item');
@@ -591,7 +815,7 @@
     startAreaBtn.textContent = '⌖ Dibujar zona';
     finishAreaBtn.hidden = true;
     clearAreaBtn.hidden = true;
-    mapHint.textContent = 'Tocá un precio en el mapa para ver las fotos y el contacto de la propiedad.';
+    mapHint.textContent = 'Tocá cualquier precio en el mapa para ver fotos, detalles y contactar directo por WhatsApp.';
     render();
   }
 
@@ -617,6 +841,10 @@
   searchInput.addEventListener('input', render);
   typeFilter.addEventListener('change', render);
   bedsFilter.addEventListener('change', render);
+  currencyFilter.addEventListener('change', render);
+  maxPriceFilter.addEventListener('input', render);
+  creditOnlyFilter.addEventListener('change', render);
+  availableOnlyFilter.addEventListener('change', render);
 
   kindTabs.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-kind]');
@@ -650,7 +878,25 @@
     if (e.target === modal) closeModal();
   });
 
+  lightboxClose.addEventListener('click', closeLightbox);
+  lightboxPrev.addEventListener('click', () => stepLightbox(-1));
+  lightboxNext.addEventListener('click', () => stepLightbox(1));
+  lightbox.addEventListener('click', (e) => {
+    if (e.target === lightbox) closeLightbox();
+  });
+  attachSwipe(
+    lightbox,
+    () => stepLightbox(1),
+    () => stepLightbox(-1)
+  );
+
   document.addEventListener('keydown', (e) => {
+    if (lightbox.classList.contains('show')) {
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowRight') stepLightbox(1);
+      if (e.key === 'ArrowLeft') stepLightbox(-1);
+      return;
+    }
     if (!modal.classList.contains('show')) return;
     if (e.key === 'Escape') {
       closeModal();

@@ -310,6 +310,12 @@
     propForm.type.value = p.type || 'Casa';
     propForm.price.value = p.price;
     propForm.shortPrice.value = p.shortPrice;
+    propForm.currency.value = p.currency === 'USD' ? 'USD' : 'PYG';
+    propForm.priceValue.value = p.priceValue || '';
+    propForm.status.value = ['Disponible', 'Reservada', 'Vendida'].includes(p.status) ? p.status : 'Disponible';
+    propForm.credit.checked = Boolean(p.credit);
+    propForm.financing.checked = Boolean(p.financing);
+    propForm.brandNew.checked = Boolean(p.brandNew);
     propForm.zone.value = p.zone;
     propForm.beds.value = p.beds;
     propForm.baths.value = p.baths;
@@ -496,12 +502,20 @@
       pendingUploadsByProp.delete(id);
     }
 
+    const rawPriceText = String(fd.get('price')).trim();
+    const inferredCurrency =
+      fd.get('currency') === 'USD' || rawPriceText.toUpperCase().includes('USD') ? 'USD' : 'PYG';
+    const explicitNum = Number(fd.get('priceValue'));
+    const fallbackNum = Number(rawPriceText.replace(/\D/g, '')) || 0;
+
     const updated = {
       id,
       title: String(fd.get('title')).trim(),
       kind: fd.get('kind') === 'Alquiler' ? 'Alquiler' : 'Venta',
       type: String(fd.get('type')),
-      price: String(fd.get('price')).trim(),
+      currency: inferredCurrency,
+      priceValue: explicitNum > 0 ? explicitNum : fallbackNum,
+      price: rawPriceText,
       shortPrice: String(fd.get('shortPrice')).trim(),
       zone: String(fd.get('zone')).trim(),
       beds: Number(fd.get('beds')) || 0,
@@ -512,9 +526,12 @@
       lng: Number(fd.get('lng')),
       agent,
       phone,
+      status: ['Disponible', 'Reservada', 'Vendida'].includes(fd.get('status')) ? fd.get('status') : 'Disponible',
+      credit: Boolean(fd.get('credit')),
+      financing: Boolean(fd.get('financing')),
+      brandNew: Boolean(fd.get('brandNew')),
       desc: String(fd.get('desc') || '').trim(),
       photos: existingPaths.length || newUploads.length ? existingPaths : ['assets/photos/house_modern_ext.svg'],
-      demo: false,
     };
 
     if (editingId) {
@@ -540,7 +557,7 @@
     }
     localStorage.setItem(MY_AGENT_KEY, agent);
     localStorage.setItem(MY_PHONE_KEY, phone);
-    properties = properties.map((p) => ({ ...p, agent, phone, demo: false }));
+    properties = properties.map((p) => ({ ...p, agent, phone }));
     setDirty(true);
     renderList();
     showBanner(`Tu contacto (${agent} / +${phone}) se aplicó a las ${properties.length} propiedades. Tocá "Publicar en la web".`);
